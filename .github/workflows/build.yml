@@ -1,0 +1,44 @@
+
+name: Voltaire Client Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Extract source
+        run: unzip -o VoltaireClient-1.21.11-source.zip -d extracted
+
+      - name: Install Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Gradle 9.2.0
+        run: |
+          wget https://services.gradle.org/distributions/gradle-9.2.0-bin.zip
+          unzip -q gradle-9.2.0-bin.zip
+          echo "$GITHUB_WORKSPACE/gradle-9.2.0/bin" >> "$GITHUB_PATH"
+
+      - name: Verify version
+        run: gradle --version
+
+      - name: Build
+        run: |
+          cd extracted/VoltaireClient-1.21.11
+          gradle build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoltaireClient
+          path: extracted/VoltaireClient-1.21.11/build/libs/*.jar
+          if-no-files-found: error
